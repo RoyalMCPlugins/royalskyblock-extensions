@@ -57,7 +57,7 @@ jobs:
             echo "ref=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          HOST_TAG=$(gh release view --repo joogiebear/RoyalSkyblock --json tagName --jq .tagName)
+          HOST_TAG=$(gh release view --repo RoyalMCPlugins/RoyalSkyblock --json tagName --jq .tagName)
           [[ "$HOST_TAG" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid host release tag'; exit 1; }
           echo "Host release: $HOST_TAG"
           echo "ref=refs/tags/$HOST_TAG" >> "$GITHUB_OUTPUT"
@@ -65,7 +65,7 @@ jobs:
       - name: Check out RoyalSkyblock
         uses: actions/checkout@v7
         with:
-          repository: joogiebear/RoyalSkyblock
+          repository: RoyalMCPlugins/RoyalSkyblock
           ref: ${{ steps.host_ref.outputs.ref }}
           path: royalskyblock
 
