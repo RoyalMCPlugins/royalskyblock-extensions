@@ -44,6 +44,7 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
         // EcoMinions publishes its API when it enables, which may be after this host: wait for the first tick,
         // when every plugin is up
         Bukkit.getScheduler().runTask(plugin, Runnable {
+            val config = loadConfig()
             try {
                 if (IslandHook.register(logger)) {
                     logger.info("Registered RoyalSkyblock islands with EcoMinions: island roles now decide who may"
@@ -56,6 +57,18 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
                 logger.severe("Could not register RoyalSkyblock islands with EcoMinions: $failed")
             }
             try {
+                val otherProfile = config.getString("profile-guard.message", ProfileGuard.DEFAULT_OTHER_PROFILE)
+                val notAMember = config.getString("profile-guard.not-member-message", ProfileGuard.DEFAULT_NOT_A_MEMBER)
+                if (ProfileGuard.register(plugin, logger) { verdict ->
+                        if (verdict == ProfileGuard.Verdict.NOT_A_MEMBER) notAMember else otherProfile
+                    }) {
+                    logger.info("Minions can only be used from the island's own profile, by their owners too.")
+                }
+            } catch (failed: Throwable) {
+                logger.severe("Could not register the minion profile guard: $failed. A minion's owner can use it"
+                        + " from another profile.")
+            }
+            try {
                 if (CoopMinions.register(plugin, logger)) {
                     logger.info("Minions left by former island members pass to the island owner.")
                 }
@@ -63,7 +76,7 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
                 logger.severe("Could not register coop minion hand-over: $failed")
             }
             try {
-                if (IslandMinionLimit.register(plugin, loadConfig().getConfigurationSection("island-limit"), logger)) {
+                if (IslandMinionLimit.register(plugin, config.getConfigurationSection("island-limit"), logger)) {
                     logger.info("Island minion limits on: each island's cap is island-limit.base plus its"
                             + " minions upgrade.")
                 }
