@@ -78,7 +78,7 @@ object MinionTriggers {
         }
     }
 
-    // the owner, if online; value is the number of items dropped
+    // the owner, if online and on the profile the minion belongs to; value is the number of items dropped
     private fun ownerMine(loader: ClassLoader): Binding {
         val minion = MinionAccess.resolve(loader, "MinionMineEvent")
         val getOwner = minion.minionType.getMethod("getOwner")
@@ -86,6 +86,10 @@ object MinionTriggers {
         return Binding(minion, OWNER_MINE) { event, it ->
             val ownerId = getOwner.invoke(it) as? UUID ?: return@Binding null
             val player = Bukkit.getPlayer(ownerId) ?: return@Binding null
+            // on another profile the reward would go to that profile's purse
+            if (!ProfileGuard.onProfileOf(ownerId, minion.getLocation.invoke(it) as? Location)) {
+                return@Binding null
+            }
             val drops = (getDrops.invoke(event) as? List<*>)?.sumOf { (it as? ItemStack)?.amount ?: 0 } ?: 0
             player to drops.toDouble()
         }

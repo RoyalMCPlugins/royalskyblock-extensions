@@ -122,17 +122,12 @@ object IslandHook {
             if (player.hasPermission("royalskyblock.bypass")) {
                 return true
             }
-            val uuid = player.uniqueId
-            val profile = profile
-            val role = if (uuid == profile.owner()) IslandRole.OWNER else profile.roleOf(uuid)
-            val onRoster = role.weight() >= IslandRole.MEMBER.weight()
-            // a roster member acts for the profile they are on: their other profiles must stay apart
-            val onThisProfile = !onRoster
-                    || profile.id() == RoyalSkyblockPlugin.get().profiles().getActiveProfileId(uuid)
+            // the host's own rule: a roster member acts for the profile they are on, and is a visitor on the others
+            val role = RoyalSkyblockPlugin.get().profiles().actingRole(player.uniqueId, island)
             return when (privilege) {
-                "PLACE" -> onRoster && onThisProfile && inside()
-                "USE" -> role.canBuild() && onThisProfile
-                "PICKUP" -> role.weight() >= IslandRole.CO_OWNER.weight() && onThisProfile
+                "PLACE" -> role.weight() >= IslandRole.MEMBER.weight() && inside()
+                "USE" -> role.canBuild()
+                "PICKUP" -> role.weight() >= IslandRole.CO_OWNER.weight()
                 else -> false
             }
         }

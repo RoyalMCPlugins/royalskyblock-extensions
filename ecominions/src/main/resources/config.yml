@@ -17,6 +17,10 @@ island-limit:
 
 # Players can only use a minion (open it, take or add items, fuel, upgrade, pick it up) from the profile its
 # island belongs to, so items can't move between one player's profiles. This holds for the minion's owner too.
+# A minion doesn't auto-sell while its owner is on another profile, whose purse would get the coins; it keeps the
+# items until they are back.
 profile-guard:
   # Shown when a player tries it from another profile. Leave empty for no message.
   message: "&cSwitch to this island's profile to use its minions."
+  # Shown to someone who is not a member of the island, such as a former member at a minion they placed.
+  not-member-message: "&cOnly members of this island can use its minions."

@@ -26,7 +26,7 @@ class ProfileGuardTest {
 
     @Test
     fun `former member who still owns the minion is refused`() {
-        assertEquals(Verdict.FORMER_MEMBER, decide(onRoster = false, onThisProfile = false, ownsMinion = true))
+        assertEquals(Verdict.NOT_A_MEMBER, decide(onRoster = false, onThisProfile = false, ownsMinion = true))
     }
 
     @Test

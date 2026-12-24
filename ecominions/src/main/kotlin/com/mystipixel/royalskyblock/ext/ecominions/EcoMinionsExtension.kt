@@ -57,8 +57,11 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
                 logger.severe("Could not register RoyalSkyblock islands with EcoMinions: $failed")
             }
             try {
-                val message = config.getString("profile-guard.message", ProfileGuard.DEFAULT_MESSAGE)
-                if (ProfileGuard.register(plugin, logger) { message }) {
+                val otherProfile = config.getString("profile-guard.message", ProfileGuard.DEFAULT_OTHER_PROFILE)
+                val notAMember = config.getString("profile-guard.not-member-message", ProfileGuard.DEFAULT_NOT_A_MEMBER)
+                if (ProfileGuard.register(plugin, logger) { verdict ->
+                        if (verdict == ProfileGuard.Verdict.NOT_A_MEMBER) notAMember else otherProfile
+                    }) {
                     logger.info("Minions can only be used from the island's own profile, by their owners too.")
                 }
             } catch (failed: Throwable) {
