@@ -14,3 +14,9 @@ island-limit:
   upgrade: minions
   # Shown to the player when the island is full. %limit% is the island's cap.
   message: "&cThis island already has &e%limit% &cminions. Upgrade Minion Slots to place more."
+
+# Players can only use a minion (open it, take or add items, fuel, upgrade, pick it up) from the profile its
+# island belongs to, so items can't move between one player's profiles. This holds for the minion's owner too.
+profile-guard:
+  # Shown when a player tries it from another profile. Leave empty for no message.
+  message: "&cSwitch to this island's profile to use its minions."

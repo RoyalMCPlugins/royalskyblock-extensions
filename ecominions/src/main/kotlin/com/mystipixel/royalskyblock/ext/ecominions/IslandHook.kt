@@ -25,7 +25,10 @@ import kotlin.math.max
  * - place: a roster member (member, co-owner, owner) who is on this island's profile, inside the border;
  * - use: anyone who may build here (coop-trusted included) and, for roster members, is on this profile,
  *   so items can't be carried from one of their profiles to another;
- * - pick up: co-owner or owner on this profile. A minion's own owner and admins always pass in EcoMinions.
+ * - pick up: co-owner or owner on this profile.
+ *
+ * EcoMinions lets a minion's own owner and admins pass without asking this hook, so [ProfileGuard] applies
+ * the "on this profile" rule to the owner as well.
  *
  * Reflection and a [Proxy] keep the jar free of an EcoMinions compile dependency, like [MinionTriggers].
  */
