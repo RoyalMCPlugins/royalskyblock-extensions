@@ -1,6 +1,6 @@
 // EcoMinions adapter — the module the Gradle conversion exists for.
 //
-// It registers libreforge elements (four triggers + a condition), so it must compile Kotlin against
+// It registers libreforge elements (triggers and a condition), so it must compile Kotlin against
 // libreforge itself: a Condition is an abstract Kotlin class whose `arguments` come from a DSL, and
 // none of that is Java-visible. Only the libreforge-gradle-plugin — the same toolchain RoyalSkyblock
 // builds with — resolves libreforge in a form the Kotlin compiler can read.
@@ -19,6 +19,8 @@ dependencies {
     compileOnly(kotlin("stdlib"))
 
     testImplementation(kotlin("stdlib"))
+    // YamlConfiguration, for the config tests
+    testImplementation("io.papermc.paper:paper-api:${rootProject.property("paper-version")}")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

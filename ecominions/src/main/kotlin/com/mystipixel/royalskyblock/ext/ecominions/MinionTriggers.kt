@@ -4,6 +4,7 @@ import com.mystipixel.royalskyblock.libreforge.RoyalTrigger
 import com.willfp.libreforge.triggers.Triggers
 import org.bukkit.Bukkit
 import org.bukkit.Location
+import org.bukkit.entity.Item
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable
 import org.bukkit.event.Event
@@ -11,10 +12,8 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
-import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -25,14 +24,13 @@ import java.util.logging.Logger
  * more. This adapter used to register the first three too, which put two triggers under one id; it now
  * leaves them to EcoMinions. EcoMinions dispatches its mining triggers (`minion_collect`,
  * `minion_mine_block`) to the minion, so only the minion's own type and upgrades see them, never a
- * player's perks or items. `minion_owner_mine` carries the same moment to the owner.
+ * player's perks or items. The `minion_owner_*` triggers carry those moments to the owner.
  *
  * Reflective because EcoMinions is not a compile dependency. Each trigger carries `player`, `location`
  * (the minion's) and `text` (the minion type id, so a config can filter by type).
  */
 object MinionTriggers {
 
-    private const val API_CLASS = "com.exanthiax.ecominions.api.EcoMinionsApi"
     private const val EVENT_PACKAGE = "com.exanthiax.ecominions.api.event."
 
     /** Fires when a player fuels a minion. `value` is the minion's level. */
@@ -48,24 +46,42 @@ object MinionTriggers {
         "minions"
     )
 
+    val OWNER_KILL = ownerTrigger("minion_owner_kill", "kills a mob")
+    val OWNER_CATCH = ownerTrigger("minion_owner_catch", "catches something while fishing")
+    val OWNER_BREED = ownerTrigger("minion_owner_breed", "breeds two animals")
+    val OWNER_COLLECT = ownerTrigger("minion_owner_collect", "picks up an item from the ground")
+    val OWNER_OFFLINE = ownerTrigger("minion_owner_offline", "is given what it made while its island was unloaded")
+
+    private fun ownerTrigger(id: String, does: String) =
+        RoyalTrigger(id, "Fires for a minion's owner, while online, each time one of their minions $does.", "minions")
+
     /**
-     * Returns false when EcoMinions is absent or reshaped. Registers only when the triggers can fire,
-     * so a config referencing them gets an unknown-id error rather than silence, and resolves both
-     * events first so it is all or nothing.
+     * Registers every trigger whose event this EcoMinions has and returns their ids. Only triggers that can
+     * fire are registered, so a config referencing another one gets an unknown-id error rather than silence.
      */
-    fun register(owner: Plugin, logger: Logger): Boolean {
-        val ecoMinions = Bukkit.getPluginManager().getPlugin("EcoMinions") ?: return false
+    fun register(owner: Plugin, logger: Logger): List<String> {
+        val ecoMinions = Bukkit.getPluginManager().getPlugin("EcoMinions") ?: return emptyList()
         val loader = ecoMinions.javaClass.classLoader
-        val bindings = try {
-            // the API type's presence is the compatibility check
-            Class.forName(API_CLASS, false, loader)
-            listOf(fuel(loader), ownerMine(loader))
-        } catch (notEcoMinions: Throwable) {
-            logger.log(Level.WARNING, "Could not read EcoMinions' events", notEcoMinions)
-            return false
+        val sources = listOf<Pair<RoyalTrigger, () -> Binding>>(
+            FUEL to { fuel(loader) },
+            OWNER_MINE to { owner(loader, "MinionMineEvent", OWNER_MINE, "getDrops") },
+            OWNER_KILL to { owner(loader, "MinionKillEvent", OWNER_KILL, "getDrops") },
+            OWNER_CATCH to { owner(loader, "MinionCatchEvent", OWNER_CATCH, "getDrops") },
+            OWNER_BREED to { owner(loader, "MinionBreedEvent", OWNER_BREED, null) },
+            OWNER_COLLECT to { owner(loader, "MinionCollectItemEvent", OWNER_COLLECT, "getItem") },
+            OWNER_OFFLINE to { owner(loader, "MinionOfflineProgressEvent", OWNER_OFFLINE, "getDrops") },
+        )
+        val registered = ArrayList<String>()
+        for ((trigger, resolve) in sources) {
+            try {
+                resolve().bind(owner, logger)
+                registered += trigger.id
+            } catch (reshaped: Throwable) {
+                logger.log(Level.WARNING, "Could not read the EcoMinions event behind ${trigger.id}: that trigger"
+                        + " is off", reshaped)
+            }
         }
-        bindings.forEach { it.bind(owner, logger) }
-        return true
+        return registered
     }
 
     // the player who fuelled it; value is the minion's level
@@ -78,21 +94,29 @@ object MinionTriggers {
         }
     }
 
-    // the owner, if online and on the profile the minion belongs to; value is the number of items dropped
-    private fun ownerMine(loader: ClassLoader): Binding {
-        val minion = MinionAccess.resolve(loader, "MinionMineEvent")
+    // the owner, if online and on the profile the minion belongs to; value is the number of items the event's
+    // [items] getter returns, or 1 without one
+    private fun owner(loader: ClassLoader, event: String, trigger: RoyalTrigger, items: String?): Binding {
+        val minion = MinionAccess.resolve(loader, event)
         val getOwner = minion.minionType.getMethod("getOwner")
-        val getDrops = minion.eventClass.getMethod("getDrops")
-        return Binding(minion, OWNER_MINE) { event, it ->
+        val getItems = items?.let { minion.eventClass.getMethod(it) }
+        return Binding(minion, trigger) { fired, it ->
             val ownerId = getOwner.invoke(it) as? UUID ?: return@Binding null
             val player = Bukkit.getPlayer(ownerId) ?: return@Binding null
             // on another profile the reward would go to that profile's purse
             if (!ProfileGuard.onProfileOf(ownerId, minion.getLocation.invoke(it) as? Location)) {
                 return@Binding null
             }
-            val drops = (getDrops.invoke(event) as? List<*>)?.sumOf { (it as? ItemStack)?.amount ?: 0 } ?: 0
-            player to drops.toDouble()
+            player to (getItems?.let { getter -> itemCount(getter.invoke(fired)) } ?: 1).toDouble()
         }
+    }
+
+    // drops are a list of stacks, a collected item is the entity on the ground
+    private fun itemCount(items: Any?): Int = when (items) {
+        is Collection<*> -> items.sumOf { itemCount(it) }
+        is ItemStack -> items.amount
+        is Item -> items.itemStack.amount
+        else -> 0
     }
 
     /** The methods every minion event shares, resolved off the declared types. */
@@ -133,24 +157,21 @@ object MinionTriggers {
         val trigger: RoyalTrigger,
         val target: (Event, Any) -> Pair<Player, Double>?
     ) {
-        // a dispatch error is logged once per trigger, not once per event
-        private val loggedFailure = AtomicBoolean()
-        private var logger: Logger? = null
-
         fun bind(owner: Plugin, logger: Logger) {
-            this.logger = logger
+            // once per trigger, not once per event
+            val failed = LogOnce(logger, "Could not fire ${trigger.id}; it will not fire for this event")
             Triggers.register(trigger)
 
             Bukkit.getPluginManager().registerEvent(
                 access.eventClass,
                 EmptyListener,
                 EventPriority.MONITOR, // observing only: never alter what EcoMinions is doing
-                { _, event -> if (access.eventClass.isInstance(event)) dispatch(event) },
+                { _, event -> if (access.eventClass.isInstance(event)) dispatch(event, failed) },
                 owner
             )
         }
 
-        private fun dispatch(event: Event) {
+        private fun dispatch(event: Event, failed: LogOnce) {
             // a cancelled event didn't happen (EcoMinions skips the fuelling or the drop), so it must not reward
             if ((event as? Cancellable)?.isCancelled == true) {
                 return
@@ -164,17 +185,9 @@ object MinionTriggers {
                     access.getTypeId.invoke(access.getType.invoke(minion)) as? String,
                     value
                 )
-            } catch (failed: Throwable) {
-                // EcoMinions changed shape: drop this dispatch rather than throw inside another
-                // plugin's event, and say so once
-                if (loggedFailure.compareAndSet(false, true)) {
-                    val cause = (failed as? InvocationTargetException)?.cause ?: failed
-                    logger?.log(
-                        Level.WARNING,
-                        "Could not fire ${trigger.id}; it will not fire for this event (later errors are not logged)",
-                        cause
-                    )
-                }
+            } catch (problem: Throwable) {
+                // EcoMinions changed shape: drop this dispatch rather than throw inside another plugin's event
+                failed.log(problem)
             }
         }
     }
