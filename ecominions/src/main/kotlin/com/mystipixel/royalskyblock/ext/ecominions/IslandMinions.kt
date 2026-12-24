@@ -84,17 +84,21 @@ class IslandMinions(private val api: MinionsApi, private val onForgotten: (Set<U
         onForgotten(gone)
         val clear = { data: Profile -> rewrite(data, PLACED_MINIONS) { withoutMinions(it, gone) } }
 
-        // whoever is online may have had them counted on the profile they are on now
-        Bukkit.getOnlinePlayers().forEach { clear(PlayerProfile.load(it)) }
-        // members who are offline or on another profile: their count for this one is in its stored copy
+        // EcoMinions counts under the player's own id. An eco with profile resolvers keeps that one count for all
+        // their profiles, so load by id: loading by player would give the active profile's data instead. An older
+        // eco has it swapped in and out with the profile, so the stored copies need clearing as well.
+        Bukkit.getOnlinePlayers().forEach { clear(PlayerProfile.load(it.uniqueId)) }
         val host = RoyalSkyblockPlugin.get()
         val profile = host.profiles().peekProfile(profileId) ?: return   // deleted with its island
         for (member in profile.members()) {
-            val onlineHere = Bukkit.getPlayer(member.uuid()) != null
-                    && host.profiles().loadedActiveProfileId(member.uuid()) == profileId
-            if (!onlineHere) {
-                val stored = EcoProfileBridge.shadowUuid(member.uuid(), profileId)
-                host.eco().transiently(stored) { clear(PlayerProfile.load(stored)) }
+            val stored = arrayListOf(EcoProfileBridge.shadowUuid(member.uuid(), profileId))
+            if (Bukkit.getPlayer(member.uuid()) == null) {
+                stored += member.uuid()
+            } else if (host.profiles().loadedActiveProfileId(member.uuid()) == profileId) {
+                continue   // in use right now, and cleared above
+            }
+            for (id in stored) {
+                host.eco().transiently(id) { clear(PlayerProfile.load(id)) }
             }
         }
     }
