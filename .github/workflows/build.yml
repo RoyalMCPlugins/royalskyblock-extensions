@@ -1,14 +1,14 @@
 name: Build
 
-# Compile on every push/PR to main, so an unresolved dependency or a broken build
+# Compile on every push/PR to main and dev, so an unresolved dependency or a broken build
 # is caught here rather than on the next deploy. Builds every adapter module.
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
     paths-ignore:
       - '**.md'
   pull_request:
-    branches: [ main ]
+    branches: [ main, dev ]
   workflow_dispatch:
 
 jobs:
@@ -18,13 +18,16 @@ jobs:
     # release had yet, and the release then failed.
     #   release — what the next extensions release will compile against. This one gates.
     #   main    — early warning that the host is about to break an adapter. Reported, never blocks.
+    # Work on dev is tested together with the host's dev branch and may use API only found there, so it
+    # builds against that instead. Merging dev to main brings back the release gate.
+    #   dev     — gates pushes and pull requests to dev.
     name: Build (host ${{ matrix.host }})
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.host == 'main' }}
     strategy:
       fail-fast: false
       matrix:
-        host: [ release, main ]
+        host: ${{ fromJSON((github.base_ref || github.ref_name) == 'dev' && '["dev"]' || '["release", "main"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -54,7 +57,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ matrix.host }}" = "main" ]; then
-            echo "ref=" >> "$GITHUB_OUTPUT"
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ matrix.host }}" = "dev" ]; then
+            echo "ref=dev" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           HOST_TAG=$(gh release view --repo RoyalMCPlugins/RoyalSkyblock --json tagName --jq .tagName)
@@ -97,7 +104,7 @@ jobs:
             -Proyalskyblock-version=${{ steps.host.outputs.version }}
 
       - name: Upload jar
-        if: matrix.host == 'release'
+        if: matrix.host != 'main'
         uses: actions/upload-artifact@v7
         with:
           name: extensions
