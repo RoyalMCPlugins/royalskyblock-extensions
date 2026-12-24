@@ -28,7 +28,7 @@ public final class MythicMobsExtension extends Extension {
         }
 
         try {
-            host.integrations().registerMobProvider(new MythicMobsProvider());
+            host.integrations().registerMobProvider(new MythicMobsProvider(getLogger()));
         } catch (Throwable failed) {
             // An extension that throws in onEnable takes its host down with it; a broken integration
             // should cost one jar, not the server.

@@ -43,7 +43,7 @@ public final class StrengthBridge implements Listener {
     private final AtomicBoolean loggedFailure = new AtomicBoolean();
 
     // used when strength.spawn-reasons is absent: everything but spawners and eggs
-    private static final List<String> DEFAULT_REASONS = List.of("COMMAND", "NATURAL", "TOTEM");
+    private static final List<String> DEFAULT_REASONS = List.of("COMMAND", "NATURAL", "SCHEDULED", "TOTEM");
 
     private StrengthBridge(EcoMobsExtension extension, Method getMob, Method getEntity, Method getReason) {
         this.extension = extension;
