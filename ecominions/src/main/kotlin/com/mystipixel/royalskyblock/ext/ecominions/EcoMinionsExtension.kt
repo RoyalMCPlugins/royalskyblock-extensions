@@ -55,8 +55,9 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
             return
         }
 
-        if (runCatching { Class.forName("com.mystipixel.royalskyblock.api.IslandDeleteEvent") }.isFailure) {
-            logger.severe("This version of the extension needs a newer RoyalSkyblock (2026.52.0 or later), so it is"
+        // the newest part of RoyalSkyblock's API used here
+        if (host.integrations().javaClass.methods.none { it.name == "registerSubcommand" }) {
+            logger.severe("This version of the extension needs a newer RoyalSkyblock than the one installed, so it is"
                     + " off. Update RoyalSkyblock, or go back to the extension jar you had.")
             return
         }
@@ -76,7 +77,12 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
         step("register the minion placeholders") { registerPlaceholders(host) }
         step("register /is minions") {
             host.integrations().registerSubcommand("minions", { "See every minion on your island." }) { player, _ ->
-                step("open the minions menu") { menu?.open(player) }
+                val overview = menu
+                if (overview == null) {
+                    player.sendMessage("Minions are not available right now.")
+                } else {
+                    step("open the minions menu") { overview.open(player) }
+                }
             }
         }
 

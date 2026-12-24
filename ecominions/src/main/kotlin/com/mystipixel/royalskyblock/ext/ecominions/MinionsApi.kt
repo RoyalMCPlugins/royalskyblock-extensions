@@ -68,7 +68,13 @@ class MinionsApi private constructor(
     fun isActive(minion: Any): Boolean = isActive.invoke(minions, minion) as Boolean
 
     /** Milliseconds until its fuel is burnt; 0 without fuel. */
-    fun fuelMillis(minion: Any): Long = remainingMillis.invoke(fuels, minion) as Long
+    fun fuelMillis(minion: Any): Long {
+        val burning = remainingMillis.invoke(fuels, minion) as Long
+        // an idle minion's fuel is paused, which the API reports as none; only EcoMinions' own class has the rest
+        return if (burning > 0) burning else runCatching {
+            minion.javaClass.getMethod("getBurningFuelRemainingMillis").invoke(minion) as Long
+        }.getOrDefault(0L)
+    }
 
     /** The item that places this type at [level]. */
     fun item(type: Any, level: Int): ItemStack = createItem.invoke(minions, type, level) as ItemStack

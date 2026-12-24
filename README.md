@@ -19,7 +19,8 @@ follow the profile.
 **Who may use a minion.** Island roles decide: members place and use minions, co-owners and the owner
 pick them up. A player can only use a minion from the profile its island belongs to, including minions
 they placed themselves, so items can't move between one player's profiles. A minion doesn't sell while
-its owner is on another profile. When a coop member leaves, their minions stay and pass to the island's
+its owner is on another profile. (Effects you add to a minion's own config, such as `give_money`, still go
+to the owner on whatever profile they are.) When a coop member leaves, their minions stay and pass to the island's
 owner.
 
 **How many an island may hold.** `island-limit.base` plus the `minions` upgrade, shared by everyone on

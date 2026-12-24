@@ -53,29 +53,30 @@ data class MinionConfig(
         fun from(config: ConfigurationSection) = MinionConfig(
             limitEnabled = config.getBoolean("island-limit.enabled", true),
             limitBase = config.getInt("island-limit.base", 5).coerceAtLeast(0),
-            limitUpgrade = config.getString("island-limit.upgrade", "minions")?.trim()?.takeIf { it.isNotEmpty() },
+            limitUpgrade = config.text("island-limit.upgrade", "minions").trim().takeIf { it.isNotEmpty() },
             uniqueSlots = if (config.getBoolean("island-limit.unique-minions.enabled", false))
                 slots(config.getConfigurationSection("island-limit.unique-minions.slots")) else emptyMap(),
-            limitMessage = config.getString("island-limit.message",
-                "&cThis island already has &e%limit% &cminions. Upgrade Minion Slots to place more.")!!,
-            otherProfileMessage = config.getString("profile-guard.message", ProfileGuard.DEFAULT_OTHER_PROFILE)!!,
-            notMemberMessage = config.getString("profile-guard.not-member-message",
-                ProfileGuard.DEFAULT_NOT_A_MEMBER)!!,
+            limitMessage = config.text("island-limit.message",
+                "&cThis island already has &e%limit% &cminions. Upgrade Minion Slots to place more."),
+            otherProfileMessage = config.text("profile-guard.message", ProfileGuard.DEFAULT_OTHER_PROFILE),
+            notMemberMessage = config.text("profile-guard.not-member-message", ProfileGuard.DEFAULT_NOT_A_MEMBER),
             menu = MenuText(
-                title = config.getString("minions-menu.title", "Island Minions (%count%/%limit%)")!!,
+                title = config.text("minions-menu.title", "Island Minions (%count%/%limit%)"),
                 lore = if (config.isList("minions-menu.lore")) config.getStringList("minions-menu.lore") else DEFAULT_LORE,
-                working = config.getString("minions-menu.working", "&aWorking")!!,
-                idle = config.getString("minions-menu.idle", "&7Idle")!!,
-                storage = config.getString("minions-menu.storage", "&f%used%/%size% slots")!!,
-                storageFull = config.getString("minions-menu.storage-full", "&cFull (%size% slots)")!!,
-                noFuel = config.getString("minions-menu.no-fuel", "&7None")!!,
-                awayName = config.getString("minions-menu.away-name", "&7Minion out of range")!!,
+                working = config.text("minions-menu.working", "&aWorking"),
+                idle = config.text("minions-menu.idle", "&7Idle"),
+                storage = config.text("minions-menu.storage", "&f%used%/%size% slots"),
+                storageFull = config.text("minions-menu.storage-full", "&cFull (%size% slots)"),
+                noFuel = config.text("minions-menu.no-fuel", "&7None"),
+                awayName = config.text("minions-menu.away-name", "&7Minion out of range"),
                 awayNote = if (config.isList("minions-menu.away-note")) config.getStringList("minions-menu.away-note")
                         else DEFAULT_AWAY_NOTE,
-                noIsland = config.getString("minions-menu.no-island", "&cYou don't have an island on this profile.")!!,
-                noMinions = config.getString("minions-menu.no-minions", "&7There are no minions on your island yet.")!!,
+                noIsland = config.text("minions-menu.no-island", "&cYou don't have an island on this profile."),
+                noMinions = config.text("minions-menu.no-minions", "&7There are no minions on your island yet."),
             ),
         )
+
+        private fun ConfigurationSection.text(path: String, fallback: String): String = getString(path, fallback)!!
 
         private fun slots(steps: ConfigurationSection?): Map<Int, Int> {
             if (steps == null) {

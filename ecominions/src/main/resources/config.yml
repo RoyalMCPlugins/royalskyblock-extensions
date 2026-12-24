@@ -13,7 +13,7 @@ island-limit:
   # Minions every island may hold before any upgrade.
   base: 5
   # The RoyalSkyblock upgrade track whose tier value adds to the base (upgrades/minions.yml).
-  # Its tier 'value' is the total bonus at that tier. Leave empty for no upgrade.
+  # Its tier 'value' is the total bonus at that tier. Set it to '' for no upgrade.
   upgrade: minions
   # Extra slots for placing different minions, as a long-term goal next to the upgrade. Each type at each level
   # counts once per profile and is kept when the minion is picked up again. Off by default. Counting starts when
@@ -36,7 +36,7 @@ island-limit:
 # A minion doesn't auto-sell while its owner is on another profile, whose purse would get the coins; it keeps the
 # items until they are back.
 profile-guard:
-  # Shown when a player tries it from another profile. Leave empty for no message.
+  # Shown when a player tries it from another profile. Set it to '' for no message.
   message: "&cSwitch to this island's profile to use its minions."
   # Shown to someone who is not a member of the island, such as a former member at a minion they placed.
   not-member-message: "&cOnly members of this island can use its minions."

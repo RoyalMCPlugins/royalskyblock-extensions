@@ -2,6 +2,7 @@ package com.mystipixel.royalskyblock.ext.ecominions
 
 import com.mystipixel.royalskyblock.util.Text
 import com.willfp.eco.core.gui.menu.Menu
+import com.willfp.eco.core.gui.menu.MenuLayer
 import com.willfp.eco.core.gui.page.PageChanger
 import com.willfp.eco.core.gui.slot.Slot
 import org.bukkit.Bukkit
@@ -95,10 +96,11 @@ class MinionsMenu(private val api: MinionsApi, private val config: () -> MinionC
             }
             menu.addPage(index + 1, page)
         }
+        // on top: a page covers the whole menu, its empty slots included
         if (pages.size > 1) {
-            menu.addComponent(ROWS, 1, PageChanger(named(ItemStack(Material.ARROW), "&e«", emptyList()),
+            menu.addComponent(MenuLayer.TOP, ROWS, 1, PageChanger(named(ItemStack(Material.ARROW), "&e«", emptyList()),
                 PageChanger.Direction.BACKWARDS))
-            menu.addComponent(ROWS, COLUMNS, PageChanger(named(ItemStack(Material.ARROW), "&e»", emptyList()),
+            menu.addComponent(MenuLayer.TOP, ROWS, COLUMNS, PageChanger(named(ItemStack(Material.ARROW), "&e»", emptyList()),
                 PageChanger.Direction.FORWARDS))
         }
         menu.build().open(player)
@@ -128,7 +130,9 @@ class MinionsMenu(private val api: MinionsApi, private val config: () -> MinionC
             "%z%" to (seen.location?.blockZ ?: "?").toString(),
         )
         val lore = text.lore.map { line -> values.entries.fold(line) { out, (token, value) -> out.replace(token, value) } }
-        return named(api.item(seen.type, seen.level), api.typeName(seen.type),
+        // EcoMinions keeps a placed minion whose type was removed from its configs, but can't make its item
+        val item = runCatching { api.item(seen.type, seen.level) }.getOrElse { ItemStack(Material.ARMOR_STAND) }
+        return named(item, api.typeName(seen.type),
             if (isLoaded) lore else lore + text.awayNote)
     }
 

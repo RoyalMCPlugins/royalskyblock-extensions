@@ -23,8 +23,8 @@ import kotlin.math.max
  *
  * Rules, matching island protection:
  * - place: a roster member (member, co-owner, owner) who is on this island's profile, inside the border;
- * - use: anyone who may build here (coop-trusted included) and, for roster members, is on this profile,
- *   so items can't be carried from one of their profiles to another;
+ * - use: a roster member who is on this profile, so items can't be carried from one of their profiles to
+ *   another. Guests trusted to build are not let in: they could empty the minions;
  * - pick up: co-owner or owner on this profile.
  *
  * EcoMinions lets a minion's own owner and admins pass without asking this hook, so [ProfileGuard] applies
