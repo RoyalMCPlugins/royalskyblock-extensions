@@ -1,3 +1,23 @@
+## 2026.52.0 - 2026-12-24
+
+### Before you update
+- **Update these together:** royalskyblock-extensions 2026.52.0, RoyalSkyblock 2026.52.1 and, if you use it, RoyalBazaar 2026.52.2. The EcoMinions extension switches itself off on an older RoyalSkyblock.
+- Back up `plugins/RoyalSkyblock/extensions/` first, and replace the old extension jars instead of adding the new ones next to them.
+- EcoMinions has limits of its own. Turn off `limits.per-player.enabled` and `limits.per-island.enabled` in `plugins/EcoMinions/config.yml`, or players stop at the lower limit. Leave `islands.privileges: true`.
+- `minion_count_above` now counts the minions on the player's current island, whoever placed them. Lower the count in your own perk files if needed.
+- An existing EcoMobs extension config keeps its `spawn-reasons` list; add `SCHEDULED` by hand if you want it.
+
+### Features
+- New AuraSkills extension, next to EcoSkills, EcoMobs, EcoMinions and MythicMobs.
+- `/is minions` lists every minion on the island with its level, storage and fuel.
+- Minion placeholders, and optional extra slots for placing many different minions. An existing EcoMinions extension config does not get the `island-limit.unique-minions` section, so add it by hand to use it.
+- New triggers for what a player's minions kill, catch, breed, collect and make while idle, next to the one for mining.
+- MythicMobs island mobs can follow the island level. Off by default.
+
+### Fixes
+- A minion belongs to its island's profile: only that profile can use it, and its sales go there.
+- Minions of a deleted island no longer count toward EcoMinions' own per-player limit.
+
 ## 2026.50.1 - 2026-12-10
 
 ### Fixes
