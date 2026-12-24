@@ -191,6 +191,10 @@ object MinionTriggers {
             safely {
                 val minion = access.getMinion.invoke(event)
                 val amount = value(event, minion).toDouble()
+                // EcoMinions also reports idle time that earned nothing, such as a chunk that loads twice in a row
+                if (afterJoin && amount == 0.0) {
+                    return@safely
+                }
                 val fire = {
                     player(event, minion)?.let {
                         trigger.fire(it, access.getLocation.invoke(minion) as? Location,
