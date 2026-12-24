@@ -24,9 +24,9 @@ import java.util.logging.Logger
  * owner is on when a minion loads, so it drifts, and it leaves out what the rest of the coop placed.
  *
  * EcoMinions only drops its saved entries when a minion is picked up or destroyed, not when its world is
- * deleted, so this also clears them when RoyalSkyblock deletes an island.
+ * deleted, so this also clears them when RoyalSkyblock deletes an island, and gives their ids to [onForgotten].
  */
-class IslandMinions(private val api: MinionsApi, logger: Logger) {
+class IslandMinions(private val api: MinionsApi, private val onForgotten: (Set<UUID>) -> Unit, logger: Logger) {
 
     private object Listening : Listener
 
@@ -81,6 +81,7 @@ class IslandMinions(private val api: MinionsApi, logger: Logger) {
         if (gone.isEmpty()) {
             return
         }
+        onForgotten(gone)
         val clear = { data: Profile -> rewrite(data, PLACED_MINIONS) { withoutMinions(it, gone) } }
 
         // whoever is online may have had them counted on the profile they are on now

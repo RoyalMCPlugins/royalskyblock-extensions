@@ -6,9 +6,50 @@ in `plugins/RoyalSkyblock/extensions/`.
 | Extension | Needs | Gives RoyalSkyblock |
 | --- | --- | --- |
 | `EcoSkills` | EcoSkills | skill levels and stats — island mob tiers, intimidation |
-| `EcoMobs` | EcoMobs | island mobs spawned from EcoMobs configs (`island-mobs.provider: ecomobs`) |
-| `MythicMobs` | MythicMobs | island mobs spawned from MythicMobs configs (`island-mobs.provider: mythicmobs`) |
-| `EcoMinions` | EcoMinions | `minion_owner_mine` and `minion_fuel` triggers and the `minion_count_above` condition for perks (EcoMinions registers its own `minion_pickup`, `minion_place` and other triggers, but its mining triggers only reach the minion, not the player) |
+| `AuraSkills` | AuraSkills | the same from AuraSkills (`island-mobs.progression: auraskills`, `combat-skill: fighting`) |
+| `EcoMobs` | EcoMobs | island mobs spawned from EcoMobs configs (`island-mobs.provider: ecomobs`), scaled by island level |
+| `MythicMobs` | MythicMobs | island mobs spawned from MythicMobs configs (`island-mobs.provider: mythicmobs`), optionally at a level that follows the island's |
+| `EcoMinions` | EcoMinions | minions that belong to islands: see [below](#ecominions) |
+
+AuraSkills keeps one set of levels per player, not one per RoyalSkyblock profile. EcoSkills' levels
+follow the profile.
+
+## EcoMinions
+
+**Who may use a minion.** Island roles decide: members place and use minions, co-owners and the owner
+pick them up. A player can only use a minion from the profile its island belongs to, including minions
+they placed themselves, so items can't move between one player's profiles. A minion doesn't sell while
+its owner is on another profile. (Effects you add to a minion's own config, such as `give_money`, still go
+to the owner on whatever profile they are.) When a coop member leaves, their minions stay and pass to the island's
+owner.
+
+**How many an island may hold.** `island-limit.base` plus the `minions` upgrade, shared by everyone on
+the island, plus slots for placing many different minions if `island-limit.unique-minions` is on.
+
+> Turn EcoMinions' own limits off in `plugins/EcoMinions/config.yml`, or both apply and players stop at
+> the lower one: `limits.per-player.enabled: false` and `limits.per-island.enabled: false`. The console
+> warns at startup while they get in the way. Leave `islands.privileges: true`; the roles above need it.
+
+**`/is minions`** lists every minion on the island with its level, storage, fuel and who placed it.
+
+**Placeholders**, for the player's current island: `%royalskyblock_minions%`,
+`%royalskyblock_minions_limit%`, `%royalskyblock_minions_free%`, `%royalskyblock_minions_unique%`.
+
+**For perks and other eco configs:**
+
+| Id | |
+| --- | --- |
+| `minion_count_above` (condition) | the player's current island has more than `count` minions, whoever placed them |
+| `minion_fuel` (trigger) | the player fuels a minion |
+| `minion_owner_mine`, `minion_owner_kill`, `minion_owner_catch`, `minion_owner_breed`, `minion_owner_collect` (triggers) | one of the player's minions did this; the value is the number of items (1 for breeding) |
+| `minion_owner_offline` (trigger) | one of the player's minions is given what it made while idle; the value is the number of items |
+
+The owner triggers fire while the owner is online and on the island's profile. The text is the minion's
+type id. EcoMinions registers its own `minion_pickup`, `minion_place` and others, but its working triggers
+only reach the minion, not the player.
+
+Settings are in `plugins/RoyalSkyblock/extensions/EcoMinions/config.yml` and apply on a RoyalSkyblock
+reload.
 
 ---
 
@@ -27,6 +68,8 @@ backend:
 
 - `IslandMobProvider` — spawns a configured mob by id
 - `ProgressionProvider` — reads a named skill or stat for a player
+
+It also takes extra placeholders (`registerPlaceholder`) and `/is` subcommands (`registerSubcommand`).
 
 An adapter registers an implementation and is done. RoyalSkyblock selects between registered backends
 by id from its own config (`island-mobs.provider`, `island-mobs.progression`).
@@ -49,7 +92,7 @@ cost one jar, not the server.
 Copy the closest existing module — `mythicmobs` for a mob plugin, `ecoskills` for a skills plugin —
 and change three things: the provider implementation, the `main:` class in `extension.yml`, and the
 jar name in `build.gradle.kts`. Add the module to `settings.gradle.kts`. If the target plugin
-publishes a real Maven artifact, compile against it (`mythicmobs` does); if it only ships a shaded
+publishes a real Maven artifact, compile against it (`mythicmobs` and `auraskills` do); if it only ships a shaded
 jar, go reflective against declared return types (`ecoskills` and `ecomobs` do). That is the whole
 job: implement the SPI, register it in `onEnable`, never throw.
 
@@ -59,8 +102,8 @@ An adapter gets a config file **only when it has a decision of its own to make.*
 
 `EcoSkills` has none, and that is correct rather than missing: it does not define skills — EcoSkills
 does — and *which* skill counts as "combat" is `island-mobs.combat-skill` in RoyalSkyblock's config,
-because that is a fact about island mobs, not about EcoSkills. `MythicMobs` also has none: mob ids
-pass straight through to MythicMobs, whose own configs define them.
+because that is a fact about island mobs, not about EcoSkills. `AuraSkills` has none either.
+`MythicMobs` has only the level its island mobs spawn at; what a level does is in the mob's own config.
 
 Where an adapter does need config, it goes in `plugins/RoyalSkyblock/extensions/<Name>/` — never the
 host's folder. `Extension.getDataFolder()` returns the *host's* directory, so an adapter must build
@@ -83,7 +126,7 @@ without file access — at the cost of a jar being present no longer meaning it 
 `install-deps.ps1` expects a RoyalSkyblock checkout next to this one (`../RoyalSkyblock`), built;
 pass `-SkyblockJar <path>` if yours is elsewhere. On Linux or macOS, build with `./gradlew build`.
 
-CI builds every PR twice: against RoyalSkyblock's latest release, which is what a release compiles
+CI builds work on `dev` against RoyalSkyblock's `dev`. A PR to `main` is built twice: against RoyalSkyblock's latest release, which is what a release compiles
 against and is the check that must pass, and against RoyalSkyblock's `main`, as a non-blocking
 early warning that the host is about to break an adapter.
 

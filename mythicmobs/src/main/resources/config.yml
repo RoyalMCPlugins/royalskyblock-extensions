@@ -1,0 +1,15 @@
+# MythicMobs extension: plugins/RoyalSkyblock/extensions/MythicMobs/config.yml
+#
+# How RoyalSkyblock uses MythicMobs. The mobs themselves stay in plugins/MythicMobs/, and which mobs an
+# island spawns is island-mobs in RoyalSkyblock's config.yml.
+
+# The MythicMobs level an island mob spawns at:
+#   level = 1 + (island level * per-island-level), rounded down, at most max.
+# What a level does (health, damage, drops) is LevelModifiers in the mob's own MythicMobs config.
+#
+# At 0 every island mob spawns at level 1. At 0.05, a level 200 island spawns level 11 mobs.
+level:
+  per-island-level: 0
+  max: 100
+
+# Changes here apply on a RoyalSkyblock reload; no restart needed.

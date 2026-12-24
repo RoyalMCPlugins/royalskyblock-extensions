@@ -88,10 +88,11 @@ object MinionTriggers {
     private fun fuel(loader: ClassLoader): Binding {
         val minion = MinionAccess.resolve(loader, "MinionFuelEvent")
         val getPlayer = minion.eventClass.getMethod("getPlayer")
-        return Binding(minion, FUEL) { event, it ->
-            val player = getPlayer.invoke(event) as? Player ?: return@Binding null
-            player to ((minion.getLevel.invoke(it) as? Int)?.toDouble() ?: 0.0)
-        }
+        return Binding(
+            minion, FUEL,
+            player = { event, _ -> getPlayer.invoke(event) as? Player },
+            value = { _, it -> minion.getLevel.invoke(it) as? Int ?: 0 },
+        )
     }
 
     // the owner, if online and on the profile the minion belongs to; value is the number of items the event's
@@ -100,15 +101,18 @@ object MinionTriggers {
         val minion = MinionAccess.resolve(loader, event)
         val getOwner = minion.minionType.getMethod("getOwner")
         val getItems = items?.let { minion.eventClass.getMethod(it) }
-        return Binding(minion, trigger) { fired, it ->
-            val ownerId = getOwner.invoke(it) as? UUID ?: return@Binding null
-            val player = Bukkit.getPlayer(ownerId) ?: return@Binding null
-            // on another profile the reward would go to that profile's purse
-            if (!ProfileGuard.onProfileOf(ownerId, minion.getLocation.invoke(it) as? Location)) {
-                return@Binding null
-            }
-            player to (getItems?.let { getter -> itemCount(getter.invoke(fired)) } ?: 1).toDouble()
-        }
+        return Binding(
+            minion, trigger,
+            player = { _, it ->
+                val owner = (getOwner.invoke(it) as? UUID)?.let(Bukkit::getPlayer)
+                // on another profile the reward would go to that profile's purse
+                owner?.takeIf { on -> ProfileGuard.onProfileOf(on.uniqueId, minion.getLocation.invoke(it) as? Location) }
+            },
+            value = { fired, _ -> getItems?.let { getter -> itemCount(getter.invoke(fired)) } ?: 1 },
+            // EcoMinions pays idle time while the owner is still joining, before RoyalSkyblock has put them on
+            // their profile: a reward given then would be missed or overwritten
+            afterJoin = trigger === OWNER_OFFLINE,
+        )
     }
 
     // drops are a list of stacks, a collected item is the entity on the ground
@@ -151,11 +155,13 @@ object MinionTriggers {
         }
     }
 
-    /** One event bound to one trigger; [target] picks the player and value, or null to skip the event. */
+    /** One event bound to one trigger. No [player] skips it; [afterJoin] looks for the player a tick later. */
     private class Binding(
         val access: MinionAccess,
         val trigger: RoyalTrigger,
-        val target: (Event, Any) -> Pair<Player, Double>?
+        val player: (Event, Any) -> Player?,
+        val value: (Event, Any) -> Int,
+        val afterJoin: Boolean = false,
     ) {
         fun bind(owner: Plugin, logger: Logger) {
             // once per trigger, not once per event
@@ -166,28 +172,37 @@ object MinionTriggers {
                 access.eventClass,
                 EmptyListener,
                 EventPriority.MONITOR, // observing only: never alter what EcoMinions is doing
-                { _, event -> if (access.eventClass.isInstance(event)) dispatch(event, failed) },
+                { _, event -> if (access.eventClass.isInstance(event)) dispatch(event, owner, failed) },
                 owner
             )
         }
 
-        private fun dispatch(event: Event, failed: LogOnce) {
+        private fun dispatch(event: Event, owner: Plugin, failed: LogOnce) {
             // a cancelled event didn't happen (EcoMinions skips the fuelling or the drop), so it must not reward
             if ((event as? Cancellable)?.isCancelled == true) {
                 return
             }
-            try {
-                val minion = access.getMinion.invoke(event) ?: return
-                val (player, value) = target(event, minion) ?: return
-                trigger.fire(
-                    player,
-                    access.getLocation.invoke(minion) as? Location,
-                    access.getTypeId.invoke(access.getType.invoke(minion)) as? String,
-                    value
-                )
+            // EcoMinions changed shape: drop this dispatch rather than throw inside another plugin's event
+            fun safely(action: () -> Unit) = try {
+                action()
             } catch (problem: Throwable) {
-                // EcoMinions changed shape: drop this dispatch rather than throw inside another plugin's event
                 failed.log(problem)
+            }
+            safely {
+                val minion = access.getMinion.invoke(event)
+                val amount = value(event, minion).toDouble()
+                val fire = {
+                    player(event, minion)?.let {
+                        trigger.fire(it, access.getLocation.invoke(minion) as? Location,
+                            access.getTypeId.invoke(access.getType.invoke(minion)) as? String, amount)
+                    }
+                    Unit
+                }
+                if (afterJoin) {
+                    Bukkit.getScheduler().runTask(owner, Runnable { safely(fire) })
+                } else {
+                    fire()
+                }
             }
         }
     }

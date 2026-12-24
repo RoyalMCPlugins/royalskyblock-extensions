@@ -10,6 +10,7 @@ pluginManagement {
 rootProject.name = "royalskyblock-extensions"
 
 include("ecoskills")
+include("auraskills")
 include("ecomobs")
 include("ecominions")
 include("mythicmobs")

@@ -8,15 +8,14 @@ import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable
-import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.plugin.Plugin
 import java.util.logging.Logger
 
 /**
- * Caps the minions on each island at `island-limit.base` plus the island's minions upgrade value, so each
- * profile's island has its own cap shared by everyone on it.
+ * Caps the minions on each island at `island-limit.base` plus the island's minions upgrade value, plus the
+ * slots from [UniqueMinions] when those are on, so each profile's island has its own cap shared by everyone on it.
  *
  * EcoMinions' own per-island limit reads the island owner's permissions in whatever world the owner stands
  * in, which can't tell one profile's island from another's, and its per-player limit counts every profile
@@ -25,6 +24,7 @@ import java.util.logging.Logger
 class IslandMinionLimit(
     private val api: MinionsApi,
     private val minions: IslandMinions,
+    private val unique: UniqueMinions,
     private val config: () -> MinionConfig,
     private val logger: Logger,
 ) {
@@ -37,9 +37,7 @@ class IslandMinionLimit(
 
     /** Always listens, so a reload can switch the cap on and off. */
     fun register(owner: Plugin) {
-        @Suppress("UNCHECKED_CAST")
-        val eventClass = Class.forName("${MinionsApi.PACKAGE}.event.MinionPlaceEvent", false,
-            api.plugin.javaClass.classLoader) as Class<out Event>
+        val eventClass = api.event("MinionPlaceEvent")
         val getLocation = eventClass.getMethod("getLocation")
         val getPlayer = eventClass.getMethod("getPlayer")
 
@@ -73,8 +71,8 @@ class IslandMinionLimit(
             return null
         }
         val upgrade = settings.limitUpgrade?.let { RoyalSkyblockPlugin.get().upgrades().get(it) }
-            ?: return settings.limitBase
-        return settings.limitBase + upgrade.valueAt(island.upgradeTier(upgrade.key())).toInt()
+        return settings.limitBase + unique.slotsOf(island.profileId()) +
+                (upgrade?.valueAt(island.upgradeTier(upgrade.key()))?.toInt() ?: 0)
     }
 
     /** Log what the cap is and which EcoMinions settings get in its way. Once at startup, then only on a change. */
@@ -86,7 +84,7 @@ class IslandMinionLimit(
         if (own != null) {
             problems += conflicts(
                 settings,
-                highestCap = settings.limitBase + (upgrade?.let { it.valueAt(it.maxTier()).toInt() } ?: 0),
+                highestCap = settings.limitBase + settings.highestUniqueSlots() + (upgrade?.let { it.valueAt(it.maxTier()).toInt() } ?: 0),
                 own = OwnLimits(
                     perPlayer = own.getIntOrNull("limits.per-player.default")
                         .takeIf { own.getBoolOrNull("limits.per-player.enabled") ?: true } ?: Int.MAX_VALUE,
@@ -102,7 +100,8 @@ class IslandMinionLimit(
         }
         if (first) {
             logger.info(if (settings.limitEnabled) "Island minion limits on: each island may hold ${settings.limitBase}"
-                    + " minions plus its '${settings.limitUpgrade ?: "none"}' upgrade."
+                    + " minions plus its '${settings.limitUpgrade ?: "none"}' upgrade"
+                    + (if (settings.uniqueSlots.isEmpty()) "." else " and its unique-minion slots.")
                     else "Island minion limits are off (island-limit.enabled: false).")
         }
         if (first || problems != warned) {
