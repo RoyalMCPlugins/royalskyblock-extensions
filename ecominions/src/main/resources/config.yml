@@ -4,13 +4,64 @@
 # and everyone on the island (owner and coop members) shares it.
 #
 # Turn EcoMinions' own per-player and per-island limits off (EcoMinions config.yml:
-# limits.per-player.enabled: false, limits.per-island.enabled: false), or both caps apply.
+# limits.per-player.enabled: false, limits.per-island.enabled: false), or both caps apply. The console
+# warns about it at startup when they get in the way.
+#
+# Changes in this file apply on a RoyalSkyblock reload; no restart needed.
 island-limit:
   enabled: true
   # Minions every island may hold before any upgrade.
   base: 5
   # The RoyalSkyblock upgrade track whose tier value adds to the base (upgrades/minions.yml).
-  # Its tier 'value' is the total bonus at that tier. Leave empty for no upgrade.
+  # Its tier 'value' is the total bonus at that tier. Set it to '' for no upgrade.
   upgrade: minions
+  # Extra slots for placing different minions, as a long-term goal next to the upgrade. Each type at each level
+  # counts once per profile and is kept when the minion is picked up again. Off by default. Counting starts when
+  # this is switched on, with the minions then standing on the island.
+  unique-minions:
+    enabled: false
+    # different minions placed: extra slots in total at that point (not added to the step before it)
+    slots:
+      5: 1
+      15: 2
+      30: 3
+      50: 4
+      75: 5
+      100: 6
   # Shown to the player when the island is full. %limit% is the island's cap.
   message: "&cThis island already has &e%limit% &cminions. Upgrade Minion Slots to place more."
+
+# Players can only use a minion (open it, take or add items, fuel, upgrade, pick it up) from the profile its
+# island belongs to, so items can't move between one player's profiles. This holds for the minion's owner too.
+# A minion doesn't auto-sell while its owner is on another profile, whose purse would get the coins; it keeps the
+# items until they are back.
+profile-guard:
+  # Shown when a player tries it from another profile. Set it to '' for no message.
+  message: "&cSwitch to this island's profile to use its minions."
+  # Shown to someone who is not a member of the island, such as a former member at a minion they placed.
+  not-member-message: "&cOnly members of this island can use its minions."
+
+# /is minions: every minion on the island of the player's current profile.
+minions-menu:
+  # %count%, %limit%
+  title: "Island Minions (%count%/%limit%)"
+  # %level%, %owner%, %status%, %storage%, %fuel%, %x%, %y%, %z%
+  lore:
+    - "&7Level: &f%level%"
+    - "&7Placed by: &f%owner%"
+    - "&7Status: %status%"
+    - "&7Storage: %storage%"
+    - "&7Fuel: %fuel%"
+    - "&7At: &f%x%, %y%, %z%"
+  working: "&aWorking"
+  idle: "&7Idle"
+  storage: "&f%used%/%size% slots"
+  storage-full: "&cFull (%size% slots)"
+  no-fuel: "&7None"
+  # A minion in a part of the island that isn't loaded: shown as it was last seen, with this note, or under this
+  # name when it wasn't seen since the server started.
+  away-name: "&7Minion out of range"
+  away-note:
+    - "&8Last seen; it is out of range right now."
+  no-island: "&cYou don't have an island on this profile."
+  no-minions: "&7There are no minions on your island yet."

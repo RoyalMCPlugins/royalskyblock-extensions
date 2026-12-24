@@ -23,9 +23,12 @@ import kotlin.math.max
  *
  * Rules, matching island protection:
  * - place: a roster member (member, co-owner, owner) who is on this island's profile, inside the border;
- * - use: anyone who may build here (coop-trusted included) and, for roster members, is on this profile,
- *   so items can't be carried from one of their profiles to another;
- * - pick up: co-owner or owner on this profile. A minion's own owner and admins always pass in EcoMinions.
+ * - use: a roster member who is on this profile, so items can't be carried from one of their profiles to
+ *   another. Guests trusted to build are not let in: they could empty the minions;
+ * - pick up: co-owner or owner on this profile.
+ *
+ * EcoMinions lets a minion's own owner and admins pass without asking this hook, so [ProfileGuard] applies
+ * the "on this profile" rule to the owner as well.
  *
  * Reflection and a [Proxy] keep the jar free of an EcoMinions compile dependency, like [MinionTriggers].
  */
@@ -119,17 +122,12 @@ object IslandHook {
             if (player.hasPermission("royalskyblock.bypass")) {
                 return true
             }
-            val uuid = player.uniqueId
-            val profile = profile
-            val role = if (uuid == profile.owner()) IslandRole.OWNER else profile.roleOf(uuid)
-            val onRoster = role.weight() >= IslandRole.MEMBER.weight()
-            // a roster member acts for the profile they are on: their other profiles must stay apart
-            val onThisProfile = !onRoster
-                    || profile.id() == RoyalSkyblockPlugin.get().profiles().getActiveProfileId(uuid)
+            // the host's own rule: a roster member acts for the profile they are on, and is a visitor on the others
+            val role = RoyalSkyblockPlugin.get().profiles().actingRole(player.uniqueId, island)
             return when (privilege) {
-                "PLACE" -> onRoster && onThisProfile && inside()
-                "USE" -> role.canBuild() && onThisProfile
-                "PICKUP" -> role.weight() >= IslandRole.CO_OWNER.weight() && onThisProfile
+                "PLACE" -> role.weight() >= IslandRole.MEMBER.weight() && inside()
+                "USE" -> role.canBuild()
+                "PICKUP" -> role.weight() >= IslandRole.CO_OWNER.weight()
                 else -> false
             }
         }

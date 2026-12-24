@@ -1,0 +1,4 @@
+main: com.mystipixel.royalskyblock.ext.auraskills.AuraSkillsExtension
+name: AuraSkills
+version: ${project.version}
+author: Mystipixel

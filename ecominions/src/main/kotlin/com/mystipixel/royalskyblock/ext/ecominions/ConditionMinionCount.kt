@@ -8,13 +8,12 @@ import com.willfp.libreforge.arguments
 import com.willfp.libreforge.conditions.Condition
 import com.willfp.libreforge.conditions.Conditions
 import com.willfp.libreforge.get
-import org.bukkit.Bukkit
-import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
-import java.lang.reflect.Method
+import java.util.UUID
 
 /**
- * `minion_count_above`: passes when the player owns more than `count` minions.
+ * `minion_count_above`: passes when the island the player's active profile is on has more than `count` minions,
+ * whoever on the island placed them. Without an island it counts 0.
  *
  * ```yaml
  * conditions:
@@ -28,7 +27,7 @@ import java.lang.reflect.Method
  */
 object ConditionMinionCount : Condition<NoCompileData>("minion_count_above") {
 
-    override val description = "Passes when the player owns more than the specified number of minions."
+    override val description = "Passes when the player's island has more than the specified number of minions."
 
     override val categories = setOf("minions")
 
@@ -38,34 +37,13 @@ object ConditionMinionCount : Condition<NoCompileData>("minion_count_above") {
         require<Any?>("count", "You must specify the minion count!", { key: String -> this.get(key) }, { value: Any? -> value != null })
     }
 
-    // resolved once in register()
-    private var apiGetOrNull: Method? = null
+    // null until EcoMinions can be read
+    private var count: (UUID) -> Int? = { null }
 
-    private var minions: Method? = null
-
-    private var countOwnedBy: Method? = null
-
-    /** Binds to EcoMinions and registers; false when EcoMinions is absent or reshaped. */
-    fun register(): Boolean {
-        val ecoMinions = Bukkit.getPluginManager().getPlugin("EcoMinions") ?: return false
-        return try {
-            val apiClass = Class.forName(
-                "com.exanthiax.ecominions.api.EcoMinionsApi", false, ecoMinions.javaClass.classLoader
-            )
-            // getOrNull() rather than get(): get() throws when EcoMinions has not finished starting,
-            // and a condition must never blow up mid-evaluation inside someone else's effect chain.
-            apiGetOrNull = apiClass.getMethod("getOrNull")
-            val minionsMethod = apiClass.getMethod("minions")
-            minions = minionsMethod
-            // Resolve off the declared MinionsManager interface, not the runtime implementation, which
-            // may be non-public and reject the call.
-            countOwnedBy = minionsMethod.returnType.getMethod("countOwnedBy", OfflinePlayer::class.java)
-
-            Conditions.register(this)
-            true
-        } catch (notEcoMinions: Throwable) {
-            false
-        }
+    /** [count] gives the number of minions on a player's island, or null while EcoMinions can't answer. */
+    fun register(count: (UUID) -> Int?) {
+        this.count = count
+        Conditions.register(this)
     }
 
     override fun isMet(
@@ -75,19 +53,7 @@ object ConditionMinionCount : Condition<NoCompileData>("minion_count_above") {
         compileData: NoCompileData
     ): Boolean {
         val player = dispatcher.get<Player>() ?: return false
-        val owned = countFor(player) ?: return false
-        return owned > config.getIntFromExpression("count", player)
-    }
-
-    // null if EcoMinions can't answer right now
-    private fun countFor(player: Player): Int? = try {
-        val api = apiGetOrNull?.invoke(null)
-        if (api == null) {
-            null
-        } else {
-            countOwnedBy?.invoke(minions?.invoke(api), player) as? Int
-        }
-    } catch (failed: Throwable) {
-        null // EcoMinions changed shape: fail the condition rather than the whole chain
+        val minions = count(player.uniqueId) ?: return false
+        return minions > config.getIntFromExpression("count", player)
     }
 }
