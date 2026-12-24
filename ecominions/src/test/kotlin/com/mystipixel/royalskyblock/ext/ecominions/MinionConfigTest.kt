@@ -62,4 +62,20 @@ class MinionConfigTest {
         assertEquals(3, conflicts(on, 15, OwnLimits(5, 5, false)).size)
         assertEquals(0, conflicts(on.copy(limitEnabled = false), 15, OwnLimits(5, 5, true)).size)
     }
+
+    @Test
+    fun `unique-minion slots follow the highest step reached, and are off by default`() {
+        assertEquals(0, MinionConfig.DEFAULT.slotsFor(500))
+        val on = read("island-limit:\n  unique-minions:\n    enabled: true\n    slots:\n      10: 2\n      5: 1\n      x: 9\n")
+        assertEquals(listOf(0, 1, 1, 2, 2), listOf(4, 5, 9, 10, 99).map(on::slotsFor))
+        assertEquals(2, on.highestUniqueSlots())
+        // without its own steps: the bundled ones
+        assertEquals(6, read("island-limit:\n  unique-minions:\n    enabled: true\n").highestUniqueSlots())
+    }
+
+    @Test
+    fun `fuel time is short`() {
+        assertEquals(listOf("0s", "45s", "2m 5s", "2h", "1d 3h"),
+            listOf(0L, 45, 125, 7200, 97260).map { MinionsMenu.duration(it * 1000) })
+    }
 }

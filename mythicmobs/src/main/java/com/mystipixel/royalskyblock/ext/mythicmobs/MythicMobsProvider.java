@@ -1,6 +1,8 @@
 package com.mystipixel.royalskyblock.ext.mythicmobs;
 
+import com.mystipixel.royalskyblock.RoyalSkyblockPlugin;
 import com.mystipixel.royalskyblock.hooks.IslandMobProvider;
+import com.mystipixel.royalskyblock.island.Island;
 import io.lumine.mythic.bukkit.BukkitAdapter;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import io.lumine.mythic.core.mobs.ActiveMob;
@@ -9,6 +11,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -16,20 +19,22 @@ import java.util.logging.Logger;
  * Spawns MythicMobs mobs on behalf of RoyalSkyblock.
  *
  * <p>Compiled against MythicMobs' API. The types only link when {@link #spawn} first runs and
- * {@link #available} touches none, so this loads safely without MythicMobs. Spawns at level 1;
- * difficulty scaling is the server's config, not this adapter's.
+ * {@link #available} touches none, so this loads safely without MythicMobs. The level follows the
+ * island's, as {@link MobLevels} says; what a level does is the mob's own MythicMobs config.
  */
 public final class MythicMobsProvider implements IslandMobProvider {
 
     static final String ID = "mythicmobs";
 
     private final Logger logger;
+    private final Supplier<MobLevels> levels;
     // each kind of failure is logged once, not once per spawn
     private final AtomicBoolean loggedUnknownMob = new AtomicBoolean();
     private final AtomicBoolean loggedSpawn = new AtomicBoolean();
 
-    public MythicMobsProvider(Logger logger) {
+    MythicMobsProvider(Logger logger, Supplier<MobLevels> levels) {
         this.logger = logger;
+        this.levels = levels;
     }
 
     @Override
@@ -53,7 +58,7 @@ public final class MythicMobsProvider implements IslandMobProvider {
                 }
                 return null;
             }
-            ActiveMob active = mob.get().spawn(BukkitAdapter.adapt(location), 1);
+            ActiveMob active = mob.get().spawn(BukkitAdapter.adapt(location), levelAt(location));
             if (active == null) {
                 return null;
             }
@@ -67,5 +72,10 @@ public final class MythicMobsProvider implements IslandMobProvider {
             }
             return null;
         }
+    }
+
+    private double levelAt(Location location) {
+        Island island = RoyalSkyblockPlugin.Companion.get().islands().getIslandByWorld(location.getWorld());
+        return levels.get().forIsland(island == null ? 0 : island.level());
     }
 }

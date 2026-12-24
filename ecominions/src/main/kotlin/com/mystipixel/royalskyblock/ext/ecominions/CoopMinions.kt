@@ -3,7 +3,6 @@ package com.mystipixel.royalskyblock.ext.ecominions
 import com.mystipixel.royalskyblock.RoyalSkyblockPlugin
 import com.willfp.eco.core.EcoPlugin
 import org.bukkit.Bukkit
-import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.scheduler.BukkitTask
@@ -31,9 +30,7 @@ class CoopMinions(private val api: MinionsApi, private val logger: Logger) {
 
     /** Call after every plugin has enabled. */
     fun register(owner: EcoPlugin) {
-        @Suppress("UNCHECKED_CAST")
-        val loadEvent = Class.forName("${MinionsApi.PACKAGE}.event.MinionLoadEvent", false,
-            api.plugin.javaClass.classLoader) as Class<out Event>
+        val loadEvent = api.event("MinionLoadEvent")
         val getMinion = loadEvent.getMethod("getMinion")
         Bukkit.getPluginManager().registerEvent(loadEvent, Listening, EventPriority.MONITOR, { _, event ->
             if (loadEvent.isInstance(event)) {

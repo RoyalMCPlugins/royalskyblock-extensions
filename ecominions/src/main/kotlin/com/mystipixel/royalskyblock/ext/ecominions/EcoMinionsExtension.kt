@@ -35,6 +35,11 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
     @Volatile
     private var limit: IslandMinionLimit? = null
 
+    @Volatile
+    private var unique: UniqueMinions? = null
+
+    private var menu: MinionsMenu? = null
+
     private lateinit var countFailed: LogOnce
 
     override fun onEnable() {
@@ -69,6 +74,11 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
             logger.info("Registered the minion_count_above condition.")
         }
         step("register the minion placeholders") { registerPlaceholders(host) }
+        step("register /is minions") {
+            host.integrations().registerSubcommand("minions", { "See every minion on your island." }) { player, _ ->
+                step("open the minions menu") { menu?.open(player) }
+            }
+        }
 
         // EcoMinions publishes its API when it enables, which may be after this host: wait for the first tick,
         // when every plugin is up
@@ -105,18 +115,26 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
                     + " counts are unknown, and former members keep the minions they placed.")
             return
         }
-        val counted = IslandMinions(api, logger)
+        val overview = MinionsMenu(api, ::current)
+        val counted = IslandMinions(api, overview::forget, logger)
         minions = counted
         step("hand over minions left by former island members") {
             CoopMinions(api, logger).register(plugin)
             logger.info("Minions left by former island members pass to the island owner.")
         }
         step("clear the minion counts of deleted islands") { counted.listenForDeletes(plugin) }
+        val placed = UniqueMinions(api, ::current, logger)
+        step("count the different minions a profile has placed") {
+            placed.register(plugin)
+            unique = placed
+        }
         step("limit the minions on each island") {
-            val cap = IslandMinionLimit(api, counted, ::current, logger)
+            val cap = IslandMinionLimit(api, counted, placed, ::current, logger)
             cap.register(plugin)
             limit = cap
             cap.report(first = true)
+            overview.register(plugin, counted, cap)
+            menu = overview
         }
     }
 
@@ -145,7 +163,11 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
         placeholders.registerPlaceholder("minions_free") { player ->
             onIsland(player.uniqueId) { cap, placed -> (cap - placed).coerceAtLeast(0) }
         }
-        logger.info("Registered the placeholders %royalskyblock_minions%, _minions_limit and _minions_free.")
+        placeholders.registerPlaceholder("minions_unique") { player ->
+            unique?.let { it.countOf(IslandMinions.activeIsland(player.uniqueId)?.profileId()).toString() }
+        }
+        logger.info("Registered the placeholders %royalskyblock_minions%, _minions_limit, _minions_free and"
+                + " _minions_unique.")
     }
 
     // 0 without an island, "unlimited" while the cap is off
