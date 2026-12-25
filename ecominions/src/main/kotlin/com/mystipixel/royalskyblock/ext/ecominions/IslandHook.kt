@@ -70,8 +70,9 @@ object IslandHook {
 
         private fun islandsOf(uuid: UUID): Collection<Any> {
             val host = RoyalSkyblockPlugin.get()
-            val profiles = if (Bukkit.isPrimaryThread()) host.profiles().getProfiles(uuid)
-            else host.profiles().peekProfiles(uuid) ?: return emptyList()
+            // From memory only: EcoMinions asks on every join and quit. It checks each minion every tick anyway, so a
+            // list that is still being read costs nothing.
+            val profiles = host.profiles().peekProfiles(uuid) ?: return emptyList()
             return profiles.mapNotNull { profile ->
                 host.islands().peekIslandByProfile(profile.id())?.let { wrap(it, profile, null) }
             }
