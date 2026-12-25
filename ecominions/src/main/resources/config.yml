@@ -31,10 +31,19 @@ island-limit:
   # Shown to the player when the island is full. %limit% is the island's cap.
   message: "&cThis island already has &e%limit% &cminions. Upgrade Minion Slots to place more."
 
+coop:
+  # Minions on a loaded island work while any member is online, not only the player who placed them. This switches on
+  # EcoMinions' islands.active-while-member-online, whatever its own config.yml says. false leaves that setting
+  # alone; as EcoMinions ships it, a minion then stops when the player who placed it leaves.
+  # What needs the player who placed the minion still needs them online: selling waits for them, but effects in a
+  # minion's own config that need a player, and the minion_owner_* triggers, are skipped while they are away.
+  # A change here needs a RoyalSkyblock reload and then an EcoMinions reload (/minions reload).
+  work-while-member-online: true
+
 # Players can only use a minion (open it, take or add items, fuel, upgrade, pick it up) from the profile its
 # island belongs to, so items can't move between one player's profiles. This holds for the minion's owner too.
-# A minion doesn't auto-sell while its owner is on another profile, whose purse would get the coins; it keeps the
-# items until they are back.
+# A minion doesn't auto-sell while its owner is on another profile; it keeps the items until they are back. Effects
+# in a minion's own config that need a player do nothing in that time, and a minion with level-up-effects waits with its next level.
 profile-guard:
   # Shown when a player tries it from another profile. Set it to '' for no message.
   message: "&cSwitch to this island's profile to use its minions."

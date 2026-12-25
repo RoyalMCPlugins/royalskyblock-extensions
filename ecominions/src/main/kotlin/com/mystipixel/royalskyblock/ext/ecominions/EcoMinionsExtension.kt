@@ -13,8 +13,8 @@ import java.util.logging.Level
 
 /**
  * Connects EcoMinions with RoyalSkyblock: island roles decide who may use a minion ([IslandHook]), a player's
- * profiles stay apart ([ProfileGuard]), each island has its own cap ([IslandMinionLimit]) and minions of former
- * members pass to the island's owner ([CoopMinions]). For the whole eco suite it adds the `minion_fuel` and
+ * profiles stay apart ([ProfileGuard], [MinionEffects]), each island has its own cap ([IslandMinionLimit]), minions
+ * work while any member is online ([CoopWork]) and those of former members pass to the island's owner ([CoopMinions]). For the whole eco suite it adds the `minion_fuel` and
  * `minion_owner_*` triggers and the `minion_count_above` condition; EcoMinions' own triggers, such as
  * `minion_pickup` and `minion_place`, come from EcoMinions.
  *
@@ -50,7 +50,8 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
             return
         }
 
-        if (Bukkit.getPluginManager().getPlugin("EcoMinions") == null) {
+        val ecoMinions = Bukkit.getPluginManager().getPlugin("EcoMinions")
+        if (ecoMinions == null) {
             logger.warning("EcoMinions is not installed: no minion triggers or conditions registered.")
             return
         }
@@ -74,6 +75,10 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
             ConditionMinionCount.register(::count)
             logger.info("Registered the minion_count_above condition.")
         }
+        step("keep minions working for the whole island") {
+            CoopWork.register(ecoMinions as EcoPlugin) { current().workForMembers }
+        }
+        step("tie minion effects to the island's profile") { MinionEffects.register(plugin, ecoMinions, logger) }
         step("register the minion placeholders") { registerPlaceholders(host) }
         step("register /is minions") {
             host.integrations().registerSubcommand("minions", { "See every minion on your island." }) { player, _ ->
