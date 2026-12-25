@@ -10,6 +10,8 @@ import java.util.logging.Logger
  * missing section included, has its default: an old or wrongly edited file must not quietly lift the cap.
  */
 data class MinionConfig(
+    /** Minions work while any island member is online; false leaves it to EcoMinions' own setting. */
+    val workForMembers: Boolean,
     val limitEnabled: Boolean,
     val limitBase: Int,
     /** The RoyalSkyblock upgrade whose value adds to the base; null for none. */
@@ -51,6 +53,7 @@ data class MinionConfig(
         val DEFAULT = from(YamlConfiguration())
 
         fun from(config: ConfigurationSection) = MinionConfig(
+            workForMembers = config.getBoolean("coop.work-while-member-online", true),
             limitEnabled = config.getBoolean("island-limit.enabled", true),
             limitBase = config.getInt("island-limit.base", 5).coerceAtLeast(0),
             limitUpgrade = config.text("island-limit.upgrade", "minions").trim().takeIf { it.isNotEmpty() },
