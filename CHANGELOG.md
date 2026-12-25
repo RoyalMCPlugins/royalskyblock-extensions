@@ -1,3 +1,19 @@
+## 2026.52.1 - 2026-12-25
+
+### Before you update
+- **Update together with RoyalSkyblock 2026.52.2.** Read its notes first, because its database can't go back without a backup.
+- Back up `plugins/RoyalSkyblock/extensions/`, and replace the old extension jars instead of adding the new ones next to them.
+- **On by default:** minions on a loaded island now work while any coop member is online, not only the player who placed them. To leave this to EcoMinions, set `work-while-member-online: false` under a `coop:` section in `plugins/RoyalSkyblock/extensions/EcoMinions/config.yml`. Then reload RoyalSkyblock, and after that EcoMinions.
+- An existing file does not get this section, so add it by hand if you need it. EcoMinions' own `config.yml` is not changed either.
+- Effects in a minion's own config that need a player now reach its owner only while they are on the island's profile. A minion with `level-up-effects` waits with its next level while its owner is on another profile.
+
+### Features
+- Coop minions keep working when the player who placed them logs off and another member is online. Selling still waits for the player who placed the minion.
+
+### Fixes
+- EcoMobs mobs that are scaled to the island level spawn with full health.
+- Player joins no longer make the EcoMinions extension read the database.
+
 ## 2026.52.0 - 2026-12-24
 
 ### Before you update
