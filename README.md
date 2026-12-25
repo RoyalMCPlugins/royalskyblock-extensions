@@ -18,10 +18,14 @@ follow the profile.
 
 **Who may use a minion.** Island roles decide: members place and use minions, co-owners and the owner
 pick them up. A player can only use a minion from the profile its island belongs to, including minions
-they placed themselves, so items can't move between one player's profiles. A minion doesn't sell while
-its owner is on another profile. (Effects you add to a minion's own config, such as `give_money`, still go
-to the owner on whatever profile they are.) When a coop member leaves, their minions stay and pass to the island's
-owner.
+they placed themselves, so items can't move between one player's profiles. Sales, and effects in a minion's
+own config that need a player, reach the owner only while they are on the island's profile; a minion with
+`level-up-effects` waits with its next level until then. When a coop member leaves, their minions stay and pass to the island's owner.
+
+**When they work.** While the island is loaded and any member is online, not only the player who placed them. This
+switches on EcoMinions' `islands.active-while-member-online` for you, without touching its file;
+`coop.work-while-member-online: false` leaves it to EcoMinions. Selling waits for the player who placed the
+minion. EcoMinions pays the time an island was unloaded when it loads again with a member online.
 
 **How many an island may hold.** `island-limit.base` plus the `minions` upgrade, shared by everyone on
 the island, plus slots for placing many different minions if `island-limit.unique-minions` is on.

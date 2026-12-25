@@ -64,7 +64,7 @@ class MinionsApi private constructor(
 
     fun usedStorage(minion: Any): Int = getUsedStorage.invoke(minion) as Int
 
-    /** Whether it is working now, which depends on its owner being online. */
+    /** Whether it is working now, which depends on who is online (see [CoopWork]). */
     fun isActive(minion: Any): Boolean = isActive.invoke(minions, minion) as Boolean
 
     /** Milliseconds until its fuel is burnt; 0 without fuel. */

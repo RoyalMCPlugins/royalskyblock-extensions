@@ -35,6 +35,12 @@ class MinionConfigTest {
     }
 
     @Test
+    fun `minions work for the whole island unless switched off`() {
+        assertTrue(read("island-limit:\n  base: 5\n").workForMembers)
+        assertEquals(false, read("coop:\n  work-while-member-online: false\n").workForMembers)
+    }
+
+    @Test
     fun `an empty upgrade means none`() {
         assertNull(read("island-limit:\n  upgrade: ''\n").limitUpgrade)
     }
