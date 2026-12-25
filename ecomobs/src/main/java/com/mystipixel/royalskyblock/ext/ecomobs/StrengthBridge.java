@@ -36,6 +36,7 @@ public final class StrengthBridge implements Listener {
     private static final Attribute ATTACK_DAMAGE = attribute("attack_damage");
 
     private final EcoMobsExtension extension;
+    private final Plugin owner;
     private final Method getMob;
     private final Method getEntity;
     private final Method getReason;              // null if EcoMobs stops exposing it
@@ -45,8 +46,9 @@ public final class StrengthBridge implements Listener {
     // used when strength.spawn-reasons is absent: everything but spawners and eggs
     private static final List<String> DEFAULT_REASONS = List.of("COMMAND", "NATURAL", "SCHEDULED", "TOTEM");
 
-    private StrengthBridge(EcoMobsExtension extension, Method getMob, Method getEntity, Method getReason) {
+    private StrengthBridge(EcoMobsExtension extension, Plugin owner, Method getMob, Method getEntity, Method getReason) {
         this.extension = extension;
+        this.owner = owner;
         this.getMob = getMob;
         this.getEntity = getEntity;
         this.getReason = getReason;
@@ -75,7 +77,7 @@ public final class StrengthBridge implements Listener {
                 getReason = null;                // cannot filter by reason, scale every spawn
             }
 
-            StrengthBridge bridge = new StrengthBridge(extension, getMob, getEntity, getReason);
+            StrengthBridge bridge = new StrengthBridge(extension, owner, getMob, getEntity, getReason);
             Bukkit.getPluginManager().registerEvent(
                     (Class<? extends Event>) eventClass,
                     bridge,
@@ -163,12 +165,23 @@ public final class StrengthBridge implements Listener {
         }
         inst.setBaseValue(inst.getBaseValue() * factor);
         if (isHealth) {
-            // Spawn at the new full health. getValue(), not the scaled base: attribute modifiers sit
-            // on top of the base, and setHealth rejects anything above the modified maximum.
-            double max = inst.getValue();
-            if (max > 0) {
-                entity.setHealth(max);
-            }
+            fillHealth(entity, inst);
+            // Again a tick later: something else that adjusts the mob as it spawns may put back the health it
+            // read before the scaling. Not once it was hit, which would heal it.
+            Bukkit.getScheduler().runTask(owner, () -> {
+                if (entity.isValid() && entity.getLastDamageCause() == null) {
+                    fillHealth(entity, inst);
+                }
+            });
+        }
+    }
+
+    // getValue(), not the scaled base: attribute modifiers sit on top of the base, and setHealth rejects
+    // anything above the modified maximum
+    private static void fillHealth(Mob entity, AttributeInstance maxHealth) {
+        double max = maxHealth.getValue();
+        if (max > entity.getHealth()) {
+            entity.setHealth(max);
         }
     }
 }
