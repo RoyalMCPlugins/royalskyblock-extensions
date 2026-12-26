@@ -4,6 +4,7 @@ import com.mystipixel.royalskyblock.RoyalSkyblockPlugin
 import com.willfp.eco.core.EcoPlugin
 import com.willfp.eco.core.extensions.Extension
 import org.bukkit.Bukkit
+import org.bukkit.plugin.Plugin
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -90,13 +91,14 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
                 }
             }
         }
+        step("tie minion kills to the island's profile") { KillCredit.register(plugin, logger) }
 
         // EcoMinions publishes its API when it enables, which may be after this host: wait for the first tick,
         // when every plugin is up
-        Bukkit.getScheduler().runTask(plugin, Runnable { connect() })
+        Bukkit.getScheduler().runTask(plugin, Runnable { connect(ecoMinions) })
     }
 
-    private fun connect() {
+    private fun connect(ecoMinions: Plugin) {
         step("register RoyalSkyblock islands with EcoMinions") {
             if (IslandHook.register(logger)) {
                 logger.info("Registered RoyalSkyblock islands with EcoMinions: island roles now decide who may"
@@ -112,6 +114,12 @@ class EcoMinionsExtension(plugin: EcoPlugin) : Extension(plugin) {
                     else current().otherProfileMessage
                 }) {
                 logger.info("Minions can only be used from the island's own profile, by their owners too.")
+            }
+        }
+        step("ask RoyalSkyblock before a minion picks up an item") {
+            if (!CollectGuard.register(plugin, ecoMinions, logger)) {
+                logger.warning("This RoyalSkyblock is too old to be asked which items an island's minions may pick"
+                        + " up. Update RoyalSkyblock.")
             }
         }
 
