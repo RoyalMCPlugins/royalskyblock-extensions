@@ -41,6 +41,8 @@ public final class AuraSkillsExtension extends Extension {
             return;
         }
         getLogger().info("AuraSkills backend registered: skills and stats are readable.");
+        getLogger().warning("AuraSkills keeps one set of levels per player, shared by all of their profiles, Ironman"
+                + " ones too. If levels should belong to a profile, use EcoSkills and its extension instead.");
     }
 
     @Override

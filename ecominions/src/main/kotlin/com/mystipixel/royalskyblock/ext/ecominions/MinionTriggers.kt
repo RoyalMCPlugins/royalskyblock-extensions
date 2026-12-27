@@ -31,6 +31,8 @@ import java.util.logging.Logger
  */
 object MinionTriggers {
 
+    private val claims = CollectClaims()
+
     private const val EVENT_PACKAGE = "com.exanthiax.ecominions.api.event."
 
     /** Fires when a player fuels a minion. `value` is the minion's level. */
@@ -75,6 +77,9 @@ object MinionTriggers {
         for ((trigger, resolve) in sources) {
             try {
                 resolve().bind(owner, logger)
+                if (trigger === OWNER_COLLECT) {
+                    claims.register(owner)
+                }
                 registered += trigger.id
             } catch (reshaped: Throwable) {
                 logger.log(Level.WARNING, "Could not read the EcoMinions event behind ${trigger.id}: that trigger"
@@ -112,6 +117,7 @@ object MinionTriggers {
             // EcoMinions pays idle time while the owner is still joining, before RoyalSkyblock has put them on
             // their profile: a reward given then would be missed or overwritten
             afterJoin = trigger === OWNER_OFFLINE,
+            settled = if (trigger === OWNER_COLLECT) { fired -> claims.report(getItems?.invoke(fired) as Item) } else null,
         )
     }
 
@@ -155,13 +161,17 @@ object MinionTriggers {
         }
     }
 
-    /** One event bound to one trigger. No [player] skips it; [afterJoin] looks for the player a tick later. */
+    /**
+     * One event bound to one trigger. No [player] skips it; [afterJoin] looks for the player a tick later.
+     * [settled] gives the value a tick later instead, where the event comes too early to tell; 0 skips it.
+     */
     private class Binding(
         val access: MinionAccess,
         val trigger: RoyalTrigger,
         val player: (Event, Any) -> Player?,
         val value: (Event, Any) -> Int,
         val afterJoin: Boolean = false,
+        val settled: ((Event) -> (() -> Int))? = null,
     ) {
         fun bind(owner: Plugin, logger: Logger) {
             // once per trigger, not once per event
@@ -190,19 +200,22 @@ object MinionTriggers {
             }
             safely {
                 val minion = access.getMinion.invoke(event)
-                val amount = value(event, minion).toDouble()
+                val reported = value(event, minion)
                 // EcoMinions also reports idle time that earned nothing, such as a chunk that loads twice in a row
-                if (afterJoin && amount == 0.0) {
+                if (afterJoin && reported == 0) {
                     return@safely
                 }
+                val later = settled?.invoke(event)
                 val fire = {
-                    player(event, minion)?.let {
-                        trigger.fire(it, access.getLocation.invoke(minion) as? Location,
-                            access.getTypeId.invoke(access.getType.invoke(minion)) as? String, amount)
+                    val amount = later?.invoke() ?: reported
+                    if (later == null || amount > 0) {
+                        player(event, minion)?.let {
+                            trigger.fire(it, access.getLocation.invoke(minion) as? Location,
+                                access.getTypeId.invoke(access.getType.invoke(minion)) as? String, amount.toDouble())
+                        }
                     }
-                    Unit
                 }
-                if (afterJoin) {
+                if (afterJoin || later != null) {
                     Bukkit.getScheduler().runTask(owner, Runnable { safely(fire) })
                 } else {
                     fire()

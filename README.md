@@ -11,8 +11,10 @@ in `plugins/RoyalSkyblock/extensions/`.
 | `MythicMobs` | MythicMobs | island mobs spawned from MythicMobs configs (`island-mobs.provider: mythicmobs`), optionally at a level that follows the island's |
 | `EcoMinions` | EcoMinions | minions that belong to islands: see [below](#ecominions) |
 
-AuraSkills keeps one set of levels per player, not one per RoyalSkyblock profile. EcoSkills' levels
-follow the profile.
+**AuraSkills and profiles.** AuraSkills keeps one set of levels per player, not one per RoyalSkyblock profile. What
+a player levels up on one profile, and the stats that come with it, also counts on their other ones, Ironman
+included. This extension can't change that, and the console says so at startup. If levels should belong to a
+profile, use EcoSkills: its levels follow the profile.
 
 ## EcoMinions
 
@@ -21,6 +23,7 @@ pick them up. A player can only use a minion from the profile its island belongs
 they placed themselves, so items can't move between one player's profiles. Sales, and effects in a minion's
 own config that need a player, reach the owner only while they are on the island's profile; a minion with
 `level-up-effects` waits with its next level until then. When a coop member leaves, their minions stay and pass to the island's owner.
+All of this is for minions on islands; EcoMinions' `disabled-in-worlds` keeps them out of other worlds.
 
 **When they work.** While the island is loaded and any member is online, not only the player who placed them. This
 switches on EcoMinions' `islands.active-while-member-online` for you, without touching its file;
@@ -45,7 +48,7 @@ the island, plus slots for placing many different minions if `island-limit.uniqu
 | --- | --- |
 | `minion_count_above` (condition) | the player's current island has more than `count` minions, whoever placed them |
 | `minion_fuel` (trigger) | the player fuels a minion |
-| `minion_owner_mine`, `minion_owner_kill`, `minion_owner_catch`, `minion_owner_breed`, `minion_owner_collect` (triggers) | one of the player's minions did this; the value is the number of items (1 for breeding) |
+| `minion_owner_mine`, `minion_owner_kill`, `minion_owner_catch`, `minion_owner_breed`, `minion_owner_collect` (triggers) | one of the player's minions did this; the value is the number of items (1 for breeding; for collecting, those that fitted into the minion) |
 | `minion_owner_offline` (trigger) | one of the player's minions is given what it made while idle; the value is the number of items |
 
 The owner triggers fire while the owner is online and on the island's profile. The text is the minion's
