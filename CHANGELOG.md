@@ -1,3 +1,22 @@
+## 2026.52.2 - 2026-12-26
+
+### Before you update
+- **Update RoyalSkyblock to 2026.52.4 at the same time.** Read its notes first, because its database can't go back without a backup. With an older RoyalSkyblock, the EcoMinions extension warns in the console and not everything below works.
+- Back up `plugins/RoyalSkyblock/extensions/`, and replace the old extension jars instead of adding the new ones next to them.
+- These extensions change no settings and no database tables, and no player data is moved.
+- **Using AuraSkills?** It keeps one set of levels per player, shared by all of their profiles, Ironman ones too. The extension can't change that, and the console now says so at startup. If levels should belong to a profile, use EcoSkills.
+
+### Features
+- Collecting minions follow the island's own rule for dropped items, like hoppers do: `pickup-from-others` in RoyalSkyblock's gamemode files. It is on by default, so nothing changes unless you turned it off.
+- Kills by a minion with `credit-owner: true` count for its owner only while they are on the island's profile, like a minion's other rewards.
+
+### Fixes
+- The `minion_owner_collect` trigger now gives the number of items that fitted into the minion.
+- The list of different minions (`island-limit.unique-minions`, off by default) is handled more safely while eco's database can't be reached.
+
+### Not tested
+- The list of different minions while eco's MySQL database is down.
+
 ## 2026.52.1 - 2026-12-25
 
 ### Before you update
